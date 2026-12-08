@@ -2,18 +2,18 @@
 
 [project.urls]
 Homepage = "https://skupriienko.github.io/"
-Repository = "https://github.com/skupriienko/kintsugi-chaos-neznaiko-resilience"
+Repository = "https://github.com/skupriienko/kintsugi-chaos"
 Interactive_Lab = "https://skupriienko.github.io/#ai-lab"
-Issues = "https://github.com/skupriienko/kintsugi-chaos-neznaiko-resilience/issues"
+Issues = "https://github.com/skupriienko/kintsugi-chaos/issues"
 
 [build-system]
 requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "kintsugi-chaos-neznaiko-resilience"
-version = "1.0.0"
-description = "Zero-dependency resilience suite: Kintsugi Golden-Seam post-mortem invariant verifier, Project Neznaiko naive-agent runbook/schema chaos tester, and Bash Negativa destructive/non-idempotent shell linter."
+name = "kintsugi-chaos"
+version = "1.0.1"
+description = "Prevent recurring outages, literal-minded agent runbook failures, and destructive shell commands: Kintsugi Golden-Seam post-mortem verifier, Neznaiko chaos tester, and Bash Negativa linter."
 readme = "README.md"
 authors = [
     { name = "Serhii Kupriienko", email = "61395455+skupriienko@users.noreply.github.com" }
@@ -49,14 +49,14 @@ dev = [
 ]
 
 [project.scripts]
-kintsugi-chaos-neznaiko-resilience = "kintsugi_chaos_neznaiko_resilience.cli:main"
-kintsugi-chaos-neznaiko-resilience-mcp = "kintsugi_chaos_neznaiko_resilience.mcp_server:main"
+kintsugi-chaos = "kintsugi_chaos.cli:main"
+kintsugi-chaos-mcp = "kintsugi_chaos.mcp_server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-kintsugi_chaos_neznaiko_resilience = ["py.typed"]
+kintsugi_chaos = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,19 +1,19 @@
 ---
-name: kintsugi-chaos-neznaiko-resilience
+name: kintsugi-chaos
 description: Zero-dependency resilience suite combining Kintsugi Golden-Seam post-mortem invariant verification, Project Neznaiko naive-agent runbook/schema chaos testing, and Bash Negativa destructive shell linting.
 ---
 
-# kintsugi-chaos-neznaiko-resilience
+# kintsugi-chaos
 
 Prove post-mortem invariants, stress-test runbooks against literal naive agents, and lint shell scripts for destructive or non-idempotent patterns with zero runtime dependencies.
 
 ## CLI Usage
 
 ```bash
-kintsugi-chaos-neznaiko-resilience verify-seams seams.json
-kintsugi-chaos-neznaiko-resilience neznaiko-chaos workflow.json
-kintsugi-chaos-neznaiko-resilience lint-bash deploy.sh
-kintsugi-chaos-neznaiko-resilience-mcp
+kintsugi-chaos verify-seams seams.json
+kintsugi-chaos neznaiko-chaos workflow.json
+kintsugi-chaos lint-bash deploy.sh
+kintsugi-chaos-mcp
 ```
 
 ## Consolidated Capabilities

@@ -1,4 +1,4 @@
-"""Zero-dependency CLI for kintsugi-chaos-neznaiko-resilience."""
+"""Zero-dependency CLI for kintsugi-chaos."""
 from __future__ import annotations
 
 import argparse
@@ -21,7 +21,7 @@ def _read_text(source: str) -> str:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="kintsugi-chaos-neznaiko-resilience",
+        prog="kintsugi-chaos",
         description="Kintsugi Golden Seams, Project Neznaiko chaos tester, and Bash Negativa linter.",
     )
     sub = parser.add_subparsers(dest="command", required=True)

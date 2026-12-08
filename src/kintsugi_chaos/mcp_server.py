@@ -9,8 +9,8 @@ from .bash_negativa import lint_bash_script
 from .kintsugi import verify_golden_seams_raw
 from .neznaiko import run_neznaiko_chaos
 
-SERVER_NAME = "kintsugi-chaos-neznaiko-resilience-mcp"
-SERVER_VERSION = "1.0.0"
+SERVER_NAME = "kintsugi-chaos-mcp"
+SERVER_VERSION = "1.0.1"
 PROTOCOL_VERSION = "2026-07-28"
 MAX_STDIN_LINE_BYTES = 4_194_304
 

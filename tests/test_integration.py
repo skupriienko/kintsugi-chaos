@@ -5,8 +5,8 @@ import io
 import json
 from pathlib import Path
 
-from kintsugi_chaos_neznaiko_resilience.cli import main as cli_main
-from kintsugi_chaos_neznaiko_resilience.mcp_server import PROTOCOL_VERSION, run_stdio_server
+from kintsugi_chaos.cli import main as cli_main
+from kintsugi_chaos.mcp_server import PROTOCOL_VERSION, run_stdio_server
 
 
 def test_integration_cli_subcommands(tmp_path: Path) -> None:

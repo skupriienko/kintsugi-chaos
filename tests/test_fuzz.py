@@ -3,12 +3,12 @@ from __future__ import annotations
 
 import io
 
-from kintsugi_chaos_neznaiko_resilience import (
+from kintsugi_chaos import (
     lint_bash_script,
     run_neznaiko_chaos,
     verify_golden_seams,
 )
-from kintsugi_chaos_neznaiko_resilience.mcp_server import MAX_STDIN_LINE_BYTES, run_stdio_server
+from kintsugi_chaos.mcp_server import MAX_STDIN_LINE_BYTES, run_stdio_server
 
 
 def test_fuzz_kintsugi_empty_inputs() -> None:
