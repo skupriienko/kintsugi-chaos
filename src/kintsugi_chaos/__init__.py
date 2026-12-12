@@ -12,4 +12,4 @@ __all__ = [
     "verify_golden_seams",
     "verify_golden_seams_raw",
 ]
-__version__ = "1.0.1"
+__version__ = "1.0.2"
