@@ -1,4 +1,5 @@
 """Mutation-style sensitivity tests for Kintsugi, Neznaiko, and Bash Negativa."""
+
 from __future__ import annotations
 
 from kintsugi_chaos import (

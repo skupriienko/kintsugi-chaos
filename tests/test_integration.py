@@ -1,4 +1,5 @@
 """Integration tests for CLI and MCP 2026-07-28 server."""
+
 from __future__ import annotations
 
 import io
@@ -29,7 +30,9 @@ def test_integration_cli_subcommands(tmp_path: Path) -> None:
     assert cli_main(["verify-seams", str(seams_file)]) == 0
 
     script_file = tmp_path / "ok.sh"
-    script_file.write_text("#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p /tmp/demo\n", encoding="utf-8")
+    script_file.write_text(
+        "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p /tmp/demo\n", encoding="utf-8"
+    )
     assert cli_main(["lint-bash", str(script_file)]) == 0
 
 
@@ -46,7 +49,11 @@ def test_integration_mcp_protocol_and_tools() -> None:
                 "name": "resilience_full_audit",
                 "arguments": {
                     "incidents": [
-                        {"incident_id": "INC-1", "root_cause": "Bug", "invariant_test_id": "test_bug"}
+                        {
+                            "incident_id": "INC-1",
+                            "root_cause": "Bug",
+                            "invariant_test_id": "test_bug",
+                        }
                     ],
                     "active_tests": ["test_bug"],
                     "runbook_steps": ["Check health with timeout 15s."],

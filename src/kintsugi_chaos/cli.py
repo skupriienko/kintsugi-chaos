@@ -1,4 +1,5 @@
 """Zero-dependency CLI for kintsugi-chaos."""
+
 from __future__ import annotations
 
 import argparse

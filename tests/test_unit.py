@@ -1,4 +1,5 @@
 """Unit tests for Kintsugi, Project Neznaiko, and Bash Negativa."""
+
 from __future__ import annotations
 
 from kintsugi_chaos import (
@@ -11,8 +12,12 @@ from kintsugi_chaos import (
 
 def test_kintsugi_all_sealed_and_unsealed() -> None:
     incidents = (
-        IncidentRecord(incident_id="INC-001", root_cause="Null token", invariant_test_id="test_null_token"),
-        IncidentRecord(incident_id="INC-002", root_cause="Race", invariant_test_id="test_missing_race"),
+        IncidentRecord(
+            incident_id="INC-001", root_cause="Null token", invariant_test_id="test_null_token"
+        ),
+        IncidentRecord(
+            incident_id="INC-002", root_cause="Race", invariant_test_id="test_missing_race"
+        ),
     )
     res_fail = verify_golden_seams(incidents, ["test_null_token"])
     assert res_fail["status"] == "FAIL"

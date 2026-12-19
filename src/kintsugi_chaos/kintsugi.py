@@ -1,4 +1,5 @@
 """#180 Kintsugi: incident post-mortem Golden Seam invariant verifier."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence

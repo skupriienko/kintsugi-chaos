@@ -21,6 +21,7 @@ kintsugi-chaos --help
 
 ```python
 """Quickstart example for kintsugi-chaos."""
+
 from kintsugi_chaos import (
     IncidentRecord,
     lint_bash_script,

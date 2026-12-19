@@ -1,4 +1,5 @@
 """Property-based tests for Kintsugi, Project Neznaiko, and Bash Negativa."""
+
 from __future__ import annotations
 
 import random

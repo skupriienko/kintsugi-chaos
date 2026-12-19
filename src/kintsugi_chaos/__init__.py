@@ -1,4 +1,5 @@
 """Zero-dependency Kintsugi + Project Neznaiko + Bash Negativa resilience suite."""
+
 from __future__ import annotations
 
 from .bash_negativa import lint_bash_script

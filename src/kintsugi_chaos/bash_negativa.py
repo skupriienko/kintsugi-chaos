@@ -1,4 +1,5 @@
 """#263 Bash Negativa: Via-Negativa destructive shell pattern & non-idempotent script linter."""
+
 from __future__ import annotations
 
 import re

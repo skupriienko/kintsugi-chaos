@@ -1,4 +1,5 @@
 """#296 Project Neznaiko: naive-agent literal-misinterpretation chaos tester."""
+
 from __future__ import annotations
 
 import re
@@ -21,7 +22,9 @@ _AMBIGUOUS_VERBS = (
 )
 _DESTRUCTIVE_VERBS = ("delete", "drop", "purge", "wipe", "truncate", "reset", "destroy", "kill")
 _UNIT_RE = re.compile(r"\b(timeout|delay|interval|limit|size|budget|ttl)\b", re.IGNORECASE)
-_EXPLICIT_UNIT_RE = re.compile(r"\b(\d+\s*(ms|s|sec|seconds|min|minutes|mb|mib|gb|gib|bytes))\b", re.IGNORECASE)
+_EXPLICIT_UNIT_RE = re.compile(
+    r"\b(\d+\s*(ms|s|sec|seconds|min|minutes|mb|mib|gb|gib|bytes))\b", re.IGNORECASE
+)
 
 
 def _test_runbook_steps(steps: Sequence[str]) -> list[dict[str, Any]]:
@@ -42,15 +45,15 @@ def _test_runbook_steps(steps: Sequence[str]) -> list[dict[str, Any]]:
         if any(re.search(rf"\b{v}\b", lower) for v in _DESTRUCTIVE_VERBS) and (
             "dry-run" not in lower and "confirm" not in lower and "backup" not in lower
         ):
-                findings.append(
-                    {
-                        "target": f"step_{idx}",
-                        "chaos_mode": "unguarded_destructive_verb",
-                        "trigger": step.strip()[:80],
-                        "naive_agent_failure": "Literal agent executes irreversible action without dry-run or scope guard.",
-                        "hardening": "Add explicit --dry-run precheck, target allowlist, and rollback precondition.",
-                    }
-                )
+            findings.append(
+                {
+                    "target": f"step_{idx}",
+                    "chaos_mode": "unguarded_destructive_verb",
+                    "trigger": step.strip()[:80],
+                    "naive_agent_failure": "Literal agent executes irreversible action without dry-run or scope guard.",
+                    "hardening": "Add explicit --dry-run precheck, target allowlist, and rollback precondition.",
+                }
+            )
         if _UNIT_RE.search(step) and not _EXPLICIT_UNIT_RE.search(step):
             findings.append(
                 {
@@ -85,7 +88,11 @@ def _test_schema_fields(schema: Mapping[str, Any]) -> list[dict[str, Any]]:
                     "hardening": "Add explicit 'default' or mark field as required.",
                 }
             )
-        if ftype in {"integer", "number"} and "minimum" not in raw_spec and "maximum" not in raw_spec:
+        if (
+            ftype in {"integer", "number"}
+            and "minimum" not in raw_spec
+            and "maximum" not in raw_spec
+        ):
             findings.append(
                 {
                     "target": f"schema.properties.{field_name}",
@@ -95,7 +102,12 @@ def _test_schema_fields(schema: Mapping[str, Any]) -> list[dict[str, Any]]:
                     "hardening": "Specify explicit 'minimum' and 'maximum' bounds.",
                 }
             )
-        if ftype == "string" and "enum" not in raw_spec and "pattern" not in raw_spec and "maxLength" not in raw_spec:
+        if (
+            ftype == "string"
+            and "enum" not in raw_spec
+            and "pattern" not in raw_spec
+            and "maxLength" not in raw_spec
+        ):
             findings.append(
                 {
                     "target": f"schema.properties.{field_name}",

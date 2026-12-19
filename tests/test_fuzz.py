@@ -1,4 +1,5 @@
 """Fuzz tests for empty/malformed inputs and MCP 4 MiB guard."""
+
 from __future__ import annotations
 
 import io
