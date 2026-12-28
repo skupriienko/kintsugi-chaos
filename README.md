@@ -1,6 +1,11 @@
 # kintsugi-chaos
 
+> Prevent recurring outages, literal-minded agent runbook failures, and destructive shell commands: Kintsugi Golden-Seam post-mortem verifier, Neznaiko chaos tester, and Bash Negativa linter.
+
+
 [![CI](https://github.com/skupriienko/kintsugi-chaos/actions/workflows/ci.yml/badge.svg)](https://github.com/skupriienko/kintsugi-chaos/actions/workflows/ci.yml) ![Version v1.0.1](https://img.shields.io/badge/version-v1.0.1-blue.svg) ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB.svg) ![Zero Dependencies](https://img.shields.io/badge/dependencies-0%20runtime-2ea44f.svg) ![MCP 2026-07-28](https://img.shields.io/badge/MCP-2026--07--28-6f42c1.svg) ![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-green.svg) [![Try Live](https://img.shields.io/badge/Try%20Live-skupriienko.github.io%2F%23ai--lab-ff69b4.svg)](https://skupriienko.github.io/#ai-lab)
+
+## The Problem: Recurring Outages and Fragile Runbooks
 
 Prevent recurring outages, literal-minded agent runbook failures, and destructive shell commands: Kintsugi Golden-Seam post-mortem verifier, Neznaiko chaos tester, and Bash Negativa linter.
 
@@ -42,6 +47,17 @@ bash_res = lint_bash_script("#!/usr/bin/env bash\nset -euo pipefail\necho ok\n")
 assert bash_res["status"] == "PASS"
 print("kintsugi-chaos quickstart OK:", seams["status"])
 ```
+
+## Competitive Comparison Matrix
+
+| Capability | `kintsugi-chaos` | Chaos Mesh / Gremlin | `shellcheck` |
+| :--- | :--- | :--- | :--- |
+| Runtime dependencies | `0` (pure stdlib) | Kubernetes / heavy | Haskell binary |
+| Incident-to-test golden seams | Built-in | None | None |
+| Literal-agent runbook chaos | Built-in | None | None |
+| Destructive bash audit | Built-in | None | Style/syntax |
+
+See [Architecture](docs/ARCHITECTURE.md) and [Competitive Research](docs/COMPETITIVE_RESEARCH.md).
 
 ## Technical Architecture & Specialist Reference
 
