@@ -1,163 +1,110 @@
-# kintsugi-chaos — Architecture
+# Architecture — `kintsugi-chaos` (`v1.0.1`)
 
-## Overview
+`kintsugi-chaos` is a deterministic, zero-runtime-dependency Python `3.11+` resilience-hygiene suite combining three complementary static verifiers: the **Kintsugi Golden-Seam post-mortem verifier** (`kintsugi.py`), the **Neznaiko literal-agent runbook chaos tester** (`neznaiko.py`), and the **Bash Negativa destructive-command linter** (`bash_negativa.py`). It exposes a Python SDK, a 3-subcommand CLI (`kintsugi-chaos`), and a stdio JSON-RPC 2.0 MCP `2026-07-28` server (`kintsugi-chaos-mcp`).
 
-Prevent recurring outages, literal-minded agent runbook failures, and destructive shell commands: Kintsugi Golden-Seam post-mortem verifier, Neznaiko chaos tester, and Bash Negativa linter.
-
-`kintsugi-chaos` is structured as a deterministic, local-first package exposing a clean Python API, command-line interface, and optional stdio JSON-RPC 2.0 MCP server. All core transformations operate on explicit JSON/typed inputs without hidden network calls or implicit background daemons.
-
-## High-Level Pipeline
+## Three-Module Resilience Pipeline
 
 ```text
-+-------------------+     +---------------------+     +----------------------+
-| CLI / MCP / API   | --> | Input Validation &  | --> | Core Deterministic   |
-| (JSON / typed)    |     | Normalization Layer |     | Engine / Algorithms  |
-+-------------------+     +---------------------+     +----------------------+
-                                                                 |
-                                                                 v
-+-------------------+     +---------------------+     +----------------------+
-| Verified Receipt  | <-- | Structured Output   | <-- | Parity / Fallback    |
-| & Exit Status     |     | (JSON / Markdown)   |     | (Rust or Pure Py)    |
-+-------------------+     +---------------------+     +----------------------+
+  Historical Incidents   |   Runbook Steps / Schemas   |   Shell Script
+          |              |             |               |        |
+          v              |             v               |        v
+  +--------------------+ | +-------------------------+ | +--------------------+
+  |  kintsugi.py       | | |  neznaiko.py            | | |  bash_negativa.py  |
+  |  verify_golden_    | | |  run_neznaiko_chaos()   | | |  lint_bash_script()|
+  |  seams()           | | |  literal-agent stress   | | |  destructive /     |
+  |  Incident -> Test  | | |  test on runbooks/JSON  | | |  non-idempotent    |
+  +--------------------+ | +-------------------------+ | +--------------------+
+          |              |             |               |        |
+          +--------------+-------------+---------------+--------+
+                                       |
+                                       v
+  +-------------------------------------------------------------------+
+  |  Structured Verdict Dicts (status: "PASS" | "FAIL", findings)     |
+  |  cli.py (verify-seams | neznaiko-chaos | lint-bash)               |
+  |  kintsugi-chaos-mcp (stdio JSON-RPC 2.0, 2026-07-28)              |
+  +-------------------------------------------------------------------+
 ```
 
-## Module Layout
+## Module Breakdown (`src/kintsugi_chaos/`)
 
-| Layer | Responsibility | Key Invariant |
+| Module | Primary Symbols | Responsibility |
 | :--- | :--- | :--- |
-| Input / Models | Parse and validate caller payloads | Reject malformed schemas before execution |
-| Core Engine | Deterministic scoring, analysis, or transformation | Same input always yields identical output |
-| Parity / Native | Optional accelerated backend with pure-Python fallback | Identical semantics with or without native build |
-| CLI Adapter | Human- and script-friendly subcommands | Stable exit codes and machine-readable JSON |
-| MCP Server | Stdio JSON-RPC 2.0 tool exposure | Bounded line framing; no stdout log pollution |
-| Tests & Examples | Unit/contract tests and runnable quickstart | Verified locally via `pytest -q` |
+| `src/kintsugi_chaos/kintsugi.py` | `IncidentRecord`, `verify_golden_seams`, `verify_golden_seams_raw` | Verifies every historical `IncidentRecord` maps to an active invariant test in `active_tests`, preventing recurring regressions |
+| `src/kintsugi_chaos/neznaiko.py` | `run_neznaiko_chaos` | Stress-tests runbook steps and JSON schemas against naive, literal-minded AI agent misinterpretations |
+| `src/kintsugi_chaos/bash_negativa.py` | `lint_bash_script` | Statically audits shell scripts for destructive or non-idempotent patterns (`rm -rf`, unchecked pipes, missing strict mode) |
+| `src/kintsugi_chaos/cli.py` | `verify-seams`, `neznaiko-chaos`, `lint-bash` | Scriptable CLI interface suited for CI/CD PR gates |
+| `src/kintsugi_chaos/mcp_server.py` | `kintsugi-chaos-mcp` | Stdio JSON-RPC 2.0 MCP server (`protocolVersion: 2026-07-28`) |
 
-## Safety & Determinism Invariants
+## Core Verification Semantics
 
-1. **No Hidden Side Effects**: Read/analysis commands do not mutate user files outside explicit output paths.
-2. **Bounded Resource Use**: Input sizes and stdio framing are validated before expensive processing.
-3. **Graceful Fallback**: Optional native extensions degrade cleanly to exact-parity pure Python.
-4. **Reproducible Outputs**: Outputs avoid volatile timestamps or random seeds unless explicitly requested.
-5. **Clear Scope Boundaries**: Non-goals and operational limits are documented under `When NOT to Use`.
+### 1. Kintsugi Golden-Seam Post-Mortem Verifier (`kintsugi.py`)
+Named after the Japanese art of repairing broken pottery with gold, `verify_golden_seams(incidents, active_tests)` ensures every historical `IncidentRecord(incident_id, description, required_test)` is backed by an active test name in the current test suite. If a regression test is silently deleted or renamed, the gate returns `status != "PASS"`.
 
-## AIAG-VDA FMEA (Failure Mode and Effects Analysis)
+### 2. Neznaiko Literal-Agent Chaos Tester (`neznaiko.py`)
+Human operators fill in implicit context when reading vague runbooks ("Restart service if unhealthy"); literal-minded AI agents do not. `run_neznaiko_chaos(runbook_steps=[...])` probes runbook steps and JSON schemas for ambiguity, missing preconditions, and unguarded failure branches.
 
-| ID | Failure Mode | Effect | S | O | D | RPN | Mitigation |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| F1 | Malformed or missing input schema | Runtime exception or invalid result | 6 | 3 | 2 | 36 | Validate types and required fields at entry boundary |
-| F2 | Optional native core unavailable | Acceleration path skipped | 3 | 4 | 1 | 12 | Automatic fallback to exact-parity pure Python |
-| F3 | Oversized payload on CLI/MCP stdio | High memory usage or slow processing | 6 | 2 | 2 | 24 | Enforce bounded payload/line framing |
-| F4 | Empty or boundary input set | Division by zero or empty index error | 5 | 3 | 2 | 30 | Explicit empty-input guards with safe default reports |
-| F5 | Misinterpreted deterministic heuristic | Over-reliance outside tool scope | 4 | 3 | 2 | 24 | Document explicit non-goals in `README.md` |
-| F6 | Downstream parser mismatch | Automation pipeline breaks | 5 | 2 | 2 | 20 | Stable JSON schema keys and unit-tested contracts |
+### 3. Bash Negativa Linter (`bash_negativa.py`)
+Complements syntax linters like **`ShellCheck`** (which consider `rm -rf "$dir"` syntactically valid). `lint_bash_script()` statically flags destructive and non-idempotent shell constructs before AI agents execute them.
 
-## Deployment & Operational Model
+## Failure Modes & Effects Analysis (AIAG-VDA FMEA)
 
-- **Local Development**: `pip install -e . --no-build-isolation --no-deps`
-- **CI / Headless Automation**: Invoke CLI with JSON arguments and check exit code.
-- **Agent / MCP Integration**: Configure stdio server command (`kintsugi-chaos-mcp` where provided) in MCP client config.
-- **Observability**: Deterministic structured JSON output enables diffing and regression tracking in CI.
+| ID | Failure Mode | Effect | S | O | D | AP | Mitigation |
+| :--- | :--- | :--- | :-: | :-: | :-: | :-: | :--- |
+| KC-01 | Regression test renamed/deleted after incident | Recurring outage | 9 | 4 | 2 | High | `verify_golden_seams()` enforces 1:1 `IncidentRecord` -> test |
+| KC-02 | Destructive shell command passes `ShellCheck` | Data loss / system damage | 10 | 3 | 2 | High | `lint_bash_script()` checks destructive/non-idempotent patterns |
+| KC-03 | Ambiguous runbook step followed literally by agent | Partial outage or wrong rollback | 8 | 5 | 3 | High | `run_neznaiko_chaos()` flags unguarded instructions |
+| KC-04 | Mistaken for live Kubernetes fault injector | No pod/network chaos executed | 6 | 3 | 2 | Low | Document explicit non-goal; use `Chaos Mesh` / `LitmusChaos` |
+| KC-05 | Expected full POSIX parser / auto-formatter | Subtle bash syntax quirks missed | 6 | 4 | 2 | Low | Pair with `ShellCheck` and `shfmt` in CI |
+| KC-06 | Empty `incidents` or `runbook_steps` list | Vacuous pass | 5 | 3 | 2 | Low | Treat cleanly and validate caller inputs |
 
-## Verification Checklist
+## Operational Runbook
 
-- Run `pytest -q` to verify core invariants and edge cases.
-- Run `examples/quickstart.py` (when present) to validate end-to-end API ergonomics.
-- Run `docs/spec.md` cross-checks (when present) for full domain specification alignment.
-- Verify no credentials, absolute local paths, or private data are embedded in outputs.
+```bash
+# Editable install (zero external runtime deps)
+pip install -e .
 
-## References
+# Run bundled quickstart verification script
+python examples/quickstart.py
 
-- Repository README: `README.md`
-- Competitive Analysis: `docs/COMPETITIVE_RESEARCH.md`
-- Domain Specification: `docs/spec.md` (where present)
-
-## Preserved Prior Notes
-
-# kintsugi-chaos — Architecture
-
-## Overview
-
-Prevent recurring outages, literal-minded agent runbook failures, and destructive shell commands: Kintsugi Golden-Seam post-mortem verifier, Neznaiko chaos tester, and Bash Negativa linter.
-
-`kintsugi-chaos` is structured as a deterministic, local-first package exposing a clean Python API, command-line interface, and optional stdio JSON-RPC 2.0 MCP server. All core transformations operate on explicit JSON/typed inputs without hidden network calls or implicit background daemons.
-
-## High-Level Pipeline
-
-```text
-+-------------------+     +---------------------+     +----------------------+
-| CLI / MCP / API   | --> | Input Validation &  | --> | Core Deterministic   |
-| (JSON / typed)    |     | Normalization Layer |     | Engine / Algorithms  |
-+-------------------+     +---------------------+     +----------------------+
-                                                                 |
-                                                                 v
-+-------------------+     +---------------------+     +----------------------+
-| Verified Receipt  | <-- | Structured Output   | <-- | Parity / Fallback    |
-| & Exit Status     |     | (JSON / Markdown)   |     | (Rust or Pure Py)    |
-+-------------------+     +---------------------+     +----------------------+
+# Inspect CLI subcommands: verify-seams, neznaiko-chaos, lint-bash
+kintsugi-chaos --help
 ```
 
-## Module Layout
+## Explicit Architectural Non-Goals
 
-| Layer | Responsibility | Key Invariant |
-| :--- | :--- | :--- |
-| Input / Models | Parse and validate caller payloads | Reject malformed schemas before execution |
-| Core Engine | Deterministic scoring, analysis, or transformation | Same input always yields identical output |
-| Parity / Native | Optional accelerated backend with pure-Python fallback | Identical semantics with or without native build |
-| CLI Adapter | Human- and script-friendly subcommands | Stable exit codes and machine-readable JSON |
-| MCP Server | Stdio JSON-RPC 2.0 tool exposure | Bounded line framing; no stdout log pollution |
-| Tests & Examples | Unit/contract tests and runnable quickstart | Verified locally via `pytest -q` |
+- **Not a Live Fault-Injection Platform:** Does not inject pod kills, network partitions, or kernel faults into Kubernetes; use **`Chaos Mesh`**, **`LitmusChaos`**, or **`Gremlin`**.
+- **Not a Full POSIX Shell Parser / Formatter:** Pair with **`ShellCheck`** (syntax/quoting rules) and **`shfmt`** (formatting).
+- **Not an Incident Pager / Ticketing System:** Consumes structured `IncidentRecord` lists and produces deterministic verdicts; does not manage on-call rotations.
 
-## Safety & Determinism Invariants
+## Packaging & Security Posture
 
-1. **No Hidden Side Effects**: Read/analysis commands do not mutate user files outside explicit output paths.
-2. **Bounded Resource Use**: Input sizes and stdio framing are validated before expensive processing.
-3. **Graceful Fallback**: Optional native extensions degrade cleanly to exact-parity pure Python.
-4. **Reproducible Outputs**: Outputs avoid volatile timestamps or random seeds unless explicitly requested.
-5. **Clear Scope Boundaries**: Non-goals and operational limits are documented under `When NOT to Use`.
+- Python `3.11+` with **zero third-party runtime dependencies**.
+- Apache-2.0 licensed (`LICENSE`).
+- Zero outbound network calls; completely stateless and safe for pre-execution agent hooks.
 
-## AIAG-VDA FMEA (Failure Mode and Effects Analysis)
+## Example Invocation
 
-| ID | Failure Mode | Effect | S | O | D | RPN | Mitigation |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| F1 | Malformed or missing input schema | Runtime exception or invalid result | 6 | 3 | 2 | 36 | Validate types and required fields at entry boundary |
-| F2 | Optional native core unavailable | Acceleration path skipped | 3 | 4 | 1 | 12 | Automatic fallback to exact-parity pure Python |
-| F3 | Oversized payload on CLI/MCP stdio | High memory usage or slow processing | 6 | 2 | 2 | 24 | Enforce bounded payload/line framing |
-| F4 | Empty or boundary input set | Division by zero or empty index error | 5 | 3 | 2 | 30 | Explicit empty-input guards with safe default reports |
-| F5 | Misinterpreted deterministic heuristic | Over-reliance outside tool scope | 4 | 3 | 2 | 24 | Document explicit non-goals in `README.md` |
-| F6 | Downstream parser mismatch | Automation pipeline breaks | 5 | 2 | 2 | 20 | Stable JSON schema keys and unit-tested contracts |
+```python
+from kintsugi_chaos import (
+    IncidentRecord,
+    lint_bash_script,
+    run_neznaiko_chaos,
+    verify_golden_seams,
+)
 
-## Deployment & Operational Model
+seams = verify_golden_seams(
+    incidents=[IncidentRecord("INC-001", "missing null check", "test_null_guard")],
+    active_tests=["test_null_guard"],
+)
+chaos = run_neznaiko_chaos(runbook_steps=["Check health endpoint", "Restart service if unhealthy"])
+bash_res = lint_bash_script("#!/usr/bin/env bash\nset -euo pipefail\necho ok\n")
+assert seams["status"] == "PASS" and bash_res["status"] == "PASS"
+```
 
-- **Local Development**: `pip install -e . --no-build-isolation --no-deps`
-- **CI / Headless Automation**: Invoke CLI with JSON arguments and check exit code.
-- **Agent / MCP Integration**: Configure stdio server command (`kintsugi-chaos-mcp` where provided) in MCP client config.
-- **Observability**: Deterministic structured JSON output enables diffing and regression tracking in CI.
+## Related Documentation
 
-## Verification Checklist
-
-- Run `pytest -q` to verify core invariants and edge cases.
-- Run `examples/quickstart.py` (when present) to validate end-to-end API ergonomics.
-- Run `docs/spec.md` cross-checks (when present) for full domain specification alignment.
-- Verify no credentials, absolute local paths, or private data are embedded in outputs.
-
-## References
-
-- Repository README: `README.md`
-- Competitive Analysis: `docs/COMPETITIVE_RESEARCH.md`
-- Domain Specification: `docs/spec.md` (where present)
-
-## Preserved Prior Notes
-
-# Architecture: kintsugi-chaos
-
-`kintsugi-chaos` (`v1.0.1`) combines Kintsugi Golden-Seam post-mortem test verification (`kintsugi.py`), Neznaiko literal-agent runbook chaos testing (`neznaiko.py`), and Bash Negativa destructive-command linting (`bash_negativa.py`) over zero-dependency Python and Stdio MCP (`2026-07-28`).
-
-## AIAG-VDA FMEA
-
-| Failure Mode | Effect | Cause | Severity | Mitigation | Verification |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| Recurring incident | Repeat outage | Missing regression test | High | Golden-seam check | Unit tests |
-| Ambiguous runbook | Agent misexecution | Literal reading | High | Neznaiko chaos check | Integration tests |
-| Destructive shell cmd | Data loss | Unchecked bash script | High | Bash Negativa linter | Rule tests |
-
-Detailed specification: [docs/spec.md](spec.md).
+- [README](../README.md)
+- [Specification](spec.md)
+- [Competitive Research](COMPETITIVE_RESEARCH.md)
+- [Quickstart Example](../examples/quickstart.py)
+- [License](../LICENSE)
